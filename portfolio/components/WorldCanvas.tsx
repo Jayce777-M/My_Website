@@ -76,6 +76,71 @@ function Building({ zone, onSelect }: { zone: Zone; onSelect: (id: string) => vo
 
 
 function Avatar() {
+  const playerRef = useRef<THREE.Group>(null);
+  const pressedKeys = useRef(new Set<string>());
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const key = event.key.toLowerCase();
+      if (["w", "a", "s", "d", "arrowup", "arrowleft", "arrowdown", "arrowright"].includes(key)) {
+        event.preventDefault();
+        pressedKeys.current.add(key);
+      }
+    };
+
+    const onKeyUp = (event: KeyboardEvent) => {
+      pressedKeys.current.delete(event.key.toLowerCase());
+    };
+
+    const clearKeys = () => pressedKeys.current.clear();
+
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearKeys);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearKeys);
+    };
+  }, []);
+
+  useFrame((_, delta) => {
+    const player = playerRef.current;
+    if (!player) return;
+
+    const keys = pressedKeys.current;
+    const moveX =
+      (keys.has("d") || keys.has("arrowright") ? 1 : 0) -
+      (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
+    const moveZ =
+      (keys.has("s") || keys.has("arrowdown") ? 1 : 0) -
+      (keys.has("w") || keys.has("arrowup") ? 1 : 0);
+
+    if (moveX === 0 && moveZ === 0) return;
+
+    const direction = new THREE.Vector2(moveX, moveZ).normalize();
+    const speed = 3.2;
+
+    player.position.x = THREE.MathUtils.clamp(
+      player.position.x + direction.x * speed * delta,
+      -6,
+      6
+    );
+    player.position.z = THREE.MathUtils.clamp(
+      player.position.z + direction.y * speed * delta,
+      -5,
+      7
+    );
+
+    const targetRotation = Math.atan2(direction.x, direction.y);
+    const angleDifference = Math.atan2(
+      Math.sin(targetRotation - player.rotation.y),
+      Math.cos(targetRotation - player.rotation.y)
+    );
+    player.rotation.y += angleDifference * (1 - Math.exp(-12 * delta));
+  });
+
   const armor = "#18334d";
   const armorLight = "#31536f";
   const metal = "#8297a9";
@@ -83,7 +148,7 @@ function Avatar() {
   const dark = "#071522";
 
   return (
-    <group position={[2.5, 0, 3]}>
+    <group ref={playerRef} position={[2.5, 0, 3]}>
 
       {/* TECHNICAL BACKPACK */}
       <mesh position={[0, 1.25, -0.34]} castShadow>
@@ -295,16 +360,7 @@ function Avatar() {
 
 function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
   const floor = useMemo(() => new THREE.PlaneGeometry(200, 200), []);
-  const playerRef = useRef<THREE.Group>(null);
-    useFrame(({ camera }, delta) => {
-      if (!playerRef.current) return;
-
-      const player = playerRef.current.position;
-      const cameraTarget = new THREE.Vector3(player.x, player.y + 4.2, player.z + 8);
-      const lookTarget = new THREE.Vector3(player.x, player.y + 1.1, player.z);
-      camera.position.lerp(cameraTarget, 1 - Math.exp(-5 * delta));
-      camera.lookAt(lookTarget);
-    });
+  // Camera remains stable while the first movement controller is tested.
   return (
     <>
       <color attach="background" args={["#050a16"]} />
