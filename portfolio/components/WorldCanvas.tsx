@@ -73,54 +73,238 @@ function Building({ zone, onSelect }: { zone: Zone; onSelect: (id: string) => vo
   );
 }
 
+
+
 function Avatar() {
-  const ref = useRef<THREE.Group>(null);
-  const keys = useRef<Record<string, boolean>>({});
+  const armor = "#18334d";
+  const armorLight = "#31536f";
+  const metal = "#8297a9";
+  const cyan = "#00d9ff";
+  const dark = "#071522";
 
-  useEffect(() => {
-    const down = (event: KeyboardEvent) => {
-      const key = event.key.toLowerCase();
-      if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(key)) {
-        keys.current[key] = true;
-        event.preventDefault();
-      }
-    };
-    const up = (event: KeyboardEvent) => { keys.current[event.key.toLowerCase()] = false; };
-    const clear = () => { keys.current = {}; };
-    window.addEventListener("keydown", down);
-    window.addEventListener("keyup", up);
-    window.addEventListener("blur", clear);
-    return () => {
-      window.removeEventListener("keydown", down);
-      window.removeEventListener("keyup", up);
-      window.removeEventListener("blur", clear);
-    };
-  }, []);
-
-  useFrame((state, delta) => {
-    if (!ref.current) return;
-    const speed = 2.8 * delta;
-    const x = Number(keys.current.d || keys.current.arrowright) - Number(keys.current.a || keys.current.arrowleft);
-    const z = Number(keys.current.s || keys.current.arrowdown) - Number(keys.current.w || keys.current.arrowup);
-    ref.current.position.x = THREE.MathUtils.clamp(ref.current.position.x + x * speed, -7.2, 7.2);
-    ref.current.position.z = THREE.MathUtils.clamp(ref.current.position.z + z * speed, -4.8, 5.4);
-    if (x || z) ref.current.rotation.y = Math.atan2(x, z);
-    ref.current.position.y = 0.35 + Math.sin(state.clock.elapsedTime * 1.8) * 0.055;
-  });
-
-  // Diagnostic version: one uncomplicated mesh isolates component mounting and transforms.
   return (
-    <group ref={ref} position={[4.15, 0.35, 2.8]}>
-      <mesh position={[0, 0.75, 0]} renderOrder={1000}>
-        <boxGeometry args={[0.8, 1.5, 0.8]} />
-        <meshBasicMaterial color="#00d9ff" toneMapped={false} depthTest={false} />
+    <group position={[2.5, 0, 3]}>
+
+      {/* TECHNICAL BACKPACK */}
+      <mesh position={[0, 1.25, -0.34]} castShadow>
+        <boxGeometry args={[0.52, 0.82, 0.28]} />
+        <meshStandardMaterial color={dark} metalness={0.85} roughness={0.3} />
       </mesh>
+
+      {/* BACKPACK SIDE MODULES */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.3, 1.25, -0.3]}>
+          <boxGeometry args={[0.12, 0.52, 0.22]} />
+          <meshStandardMaterial color={armorLight} metalness={0.8} />
+        </mesh>
+      ))}
+
+      {/* BACKPACK ENERGY CORE */}
+      <mesh position={[0, 1.3, -0.5]}>
+        <boxGeometry args={[0.2, 0.48, 0.04]} />
+        <meshBasicMaterial color={cyan} />
+      </mesh>
+
+      {/* MAIN TORSO */}
+      <mesh position={[0, 1.15, 0]} castShadow>
+        <boxGeometry args={[0.76, 0.88, 0.43]} />
+        <meshStandardMaterial
+          color={armor}
+          metalness={0.75}
+          roughness={0.35}
+        />
+      </mesh>
+
+      {/* CHEST ARMOR PLATE */}
+      <mesh position={[0, 1.35, 0.225]}>
+        <boxGeometry args={[0.5, 0.38, 0.055]} />
+        <meshStandardMaterial
+          color={armorLight}
+          metalness={0.8}
+          roughness={0.3}
+        />
+      </mesh>
+
+      {/* CHEST ENERGY DISPLAY */}
+      <mesh position={[0, 1.36, 0.26]}>
+        <boxGeometry args={[0.25, 0.12, 0.025]} />
+        <meshBasicMaterial color={cyan} />
+      </mesh>
+
+      {/* LOWER CHEST DETAIL */}
+      <mesh position={[0, 0.96, 0.23]}>
+        <boxGeometry args={[0.38, 0.08, 0.04]} />
+        <meshStandardMaterial color={metal} metalness={0.9} />
+      </mesh>
+
+      {/* HELMET NECK RING */}
+      <mesh position={[0, 1.64, 0]}>
+        <cylinderGeometry args={[0.2, 0.22, 0.12, 24]} />
+        <meshStandardMaterial color={metal} metalness={0.9} />
+      </mesh>
+
+      {/* HELMET */}
+      <mesh position={[0, 1.91, 0]} castShadow>
+        <sphereGeometry args={[0.29, 32, 32]} />
+        <meshStandardMaterial
+          color="#54738a"
+          metalness={0.85}
+          roughness={0.22}
+        />
+      </mesh>
+
+      
+      {/* CURVED REFLECTIVE VISOR */}
+      <mesh
+        position={[0, 1.92, 0.255]}
+        scale={[1, 0.48, 0.3]}
+      >
+        <sphereGeometry args={[0.245, 32, 24]} />
+        <meshStandardMaterial
+          color="#061321"
+          metalness={0.95}
+          roughness={0.12}
+          emissive="#003b55"
+          emissiveIntensity={0.7}
+        />
+      </mesh>
+
+      {/* VISOR TOP LIGHT STRIP */}
+      <mesh position={[0, 2.015, 0.33]}>
+        <boxGeometry args={[0.35, 0.018, 0.015]} />
+        <meshBasicMaterial color={cyan} />
+      </mesh>
+
+      {/* HELMET SIDE MODULES */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.29, 1.9, 0]}>
+          <cylinderGeometry args={[0.09, 0.09, 0.1, 20]} />
+          <meshStandardMaterial color={metal} metalness={0.9} />
+        </mesh>
+      ))}
+
+      {/* LEFT SHOULDER ARMOR */}
+      <mesh position={[-0.43, 1.48, 0]}>
+        <sphereGeometry args={[0.22, 24, 24]} />
+        <meshStandardMaterial color={armorLight} metalness={0.8} />
+      </mesh>
+
+      {/* RIGHT SHOULDER ARMOR */}
+      <mesh position={[0.43, 1.48, 0]}>
+        <sphereGeometry args={[0.22, 24, 24]} />
+        <meshStandardMaterial color={armorLight} metalness={0.8} />
+      </mesh>
+
+      {/* SHOULDER LIGHTS */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.44, 1.49, 0.19]}>
+          <boxGeometry args={[0.1, 0.045, 0.025]} />
+          <meshBasicMaterial color={cyan} />
+        </mesh>
+      ))}
+
+      {/* UPPER ARMS */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.45, 1.15, 0]}>
+          <cylinderGeometry args={[0.12, 0.105, 0.42, 20]} />
+          <meshStandardMaterial color={armor} metalness={0.75} />
+        </mesh>
+      ))}
+
+      {/* ELBOW ARMOR */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.45, 0.91, 0]}>
+          <sphereGeometry args={[0.12, 16, 16]} />
+          <meshStandardMaterial color={metal} metalness={0.9} />
+        </mesh>
+      ))}
+
+      {/* FOREARMS */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.45, 0.73, 0]}>
+          <cylinderGeometry args={[0.105, 0.09, 0.32, 20]} />
+          <meshStandardMaterial color={armorLight} metalness={0.8} />
+        </mesh>
+      ))}
+
+      {/* GLOVES */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.45, 0.52, 0.02]}>
+          <sphereGeometry args={[0.12, 20, 20]} />
+          <meshStandardMaterial color={dark} metalness={0.6} />
+        </mesh>
+      ))}
+
+      {/* WAIST ARMOR */}
+      <mesh position={[0, 0.69, 0]}>
+        <boxGeometry args={[0.55, 0.18, 0.4]} />
+        <meshStandardMaterial color={metal} metalness={0.85} />
+      </mesh>
+
+      {/* LEFT THIGH */}
+      <mesh position={[-0.19, 0.40, 0]}>
+        <cylinderGeometry args={[0.15, 0.125, 0.62, 20]} />
+        <meshStandardMaterial color={armor} metalness={0.75} />
+      </mesh>
+
+      {/* RIGHT THIGH */}
+      <mesh position={[0.19, 0.40, 0]}>
+        <cylinderGeometry args={[0.15, 0.125, 0.62, 20]} />
+        <meshStandardMaterial color={armor} metalness={0.75} />
+      </mesh>
+
+      {/* KNEE ARMOR */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.19, 0.2, 0.1]}>
+          <boxGeometry args={[0.22, 0.19, 0.12]} />
+          <meshStandardMaterial color={metal} metalness={0.9} />
+        </mesh>
+      ))}
+
+      {/* LOWER LEGS */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.19, 0.07, 0]}>
+          <cylinderGeometry args={[0.12, 0.12, 0.25, 20]} />
+          <meshStandardMaterial color={armorLight} metalness={0.8} />
+        </mesh>
+      ))}
+
+      {/* BOOTS */}
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.19, -0.035, 0.1]}>
+          <boxGeometry args={[0.25, 0.13, 0.4]} />
+          <meshStandardMaterial color={dark} metalness={0.8} />
+        </mesh>
+      ))}
+
+      {/* CYAN SUIT LIGHTING */}
+      <pointLight
+        color="#00d9ff"
+        intensity={2}
+        distance={2.5}
+        decay={2}
+        position={[0, 1.3, 0.65]}
+      />
+
     </group>
   );
 }
 
+
+
+
 function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
   const floor = useMemo(() => new THREE.PlaneGeometry(200, 200), []);
+  const playerRef = useRef<THREE.Group>(null);
+    useFrame(({ camera }, delta) => {
+      if (!playerRef.current) return;
+
+      const player = playerRef.current.position;
+      const cameraTarget = new THREE.Vector3(player.x, player.y + 4.2, player.z + 8);
+      const lookTarget = new THREE.Vector3(player.x, player.y + 1.1, player.z);
+      camera.position.lerp(cameraTarget, 1 - Math.exp(-5 * delta));
+      camera.lookAt(lookTarget);
+    });
   return (
     <>
       <color attach="background" args={["#050a16"]} />
@@ -138,7 +322,11 @@ function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
       <Float speed={0.45} rotationIntensity={0.08} floatIntensity={0.1}>
         <mesh position={[0, 4.8, -5]}>
           <icosahedronGeometry args={[1.2, 1]} />
-          <meshBasicMaterial color="#2358a3" wireframe transparent opacity={0.18} />
+          <meshBasicMaterial color="#2358a3" 
+          wireframe 
+          transparent 
+          opacity={0.18} 
+          />
         </mesh>
       </Float>
       {zones.map((zone) => <Building key={zone.id} zone={zone} onSelect={onSelect} />)}
