@@ -1,7 +1,7 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Float, Stars, Text, Sparkles, OrbitControls } from "@react-three/drei";
+import { Float, Stars, Text, Sparkles } from "@react-three/drei";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
@@ -108,7 +108,7 @@ function Avatar() {
     };
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const player = playerRef.current;
     if (!player) return;
 
@@ -170,6 +170,18 @@ function Avatar() {
         delta
       );
     });
+
+    // Third-person camera: stay behind the astronaut's current facing direction.
+    const cameraOffset = new THREE.Vector3(0, 3.8, -6);
+    cameraOffset.applyQuaternion(player.quaternion);
+
+    const desiredCameraPosition = player.position.clone().add(cameraOffset);
+    const lookTarget = player.position.clone().add(new THREE.Vector3(0, 1.05, 0));
+
+    // Exponential smoothing keeps camera movement consistent across frame rates.
+    const cameraSmoothing = 1 - Math.exp(-5 * delta);
+    camera.position.lerp(desiredCameraPosition, cameraSmoothing);
+    camera.lookAt(lookTarget);
   });
 
   const armor = "#18334d";
@@ -406,7 +418,6 @@ function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
       </Float>
       {zones.map((zone) => <Building key={zone.id} zone={zone} onSelect={onSelect} />)}
       <Avatar />
-      <OrbitControls target={[0, 1, 0.4]} enablePan={false} enableDamping dampingFactor={0.06} minDistance={8} maxDistance={17} maxPolarAngle={Math.PI / 2.05} />
       <mesh position={[4.15, -0.03, 2.8]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.82, 48]} />
         <meshBasicMaterial color="#65dfff" transparent opacity={0.09} />
@@ -421,7 +432,7 @@ export default function WorldCanvas({ onSelect }: { onSelect: (id: string) => vo
   if (!ready) return <div className="world-canvas" aria-hidden="true" />;
   return (
     <div className="world-canvas" aria-label="Interactive 3D developer universe. Select a glowing building to explore a section.">
-      <Canvas camera={{ position: [0, 5.2, 11.8], fov: 50 }} dpr={[1, 1.6]} gl={{ antialias: true, alpha: false }}>
+      <Canvas camera={{ position: [2.5, 3.8, -3], fov: 50 }} dpr={[1, 1.6]} gl={{ antialias: true, alpha: false }}>
         <Suspense fallback={null}>
           <WorldScene onSelect={onSelect} />
         </Suspense>
