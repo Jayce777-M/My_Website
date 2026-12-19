@@ -78,6 +78,9 @@ function Building({ zone, onSelect }: { zone: Zone; onSelect: (id: string) => vo
 function Avatar() {
   const playerRef = useRef<THREE.Group>(null);
   const pressedKeys = useRef(new Set<string>());
+  const armRefs = useRef<(THREE.Group | null)[]>([]);
+  const legRefs = useRef<(THREE.Group | null)[]>([]);
+  const gaitTime = useRef(0);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -116,29 +119,57 @@ function Avatar() {
     const moveZ =
       (keys.has("s") || keys.has("arrowdown") ? 1 : 0) -
       (keys.has("w") || keys.has("arrowup") ? 1 : 0);
+    const isMoving = moveX !== 0 || moveZ !== 0;
 
-    if (moveX === 0 && moveZ === 0) return;
+    if (isMoving) {
+      const direction = new THREE.Vector2(moveX, moveZ).normalize();
+      const speed = 3.2;
 
-    const direction = new THREE.Vector2(moveX, moveZ).normalize();
-    const speed = 3.2;
+      player.position.x = THREE.MathUtils.clamp(
+        player.position.x + direction.x * speed * delta,
+        -6,
+        6
+      );
+      player.position.z = THREE.MathUtils.clamp(
+        player.position.z + direction.y * speed * delta,
+        -5,
+        7
+      );
 
-    player.position.x = THREE.MathUtils.clamp(
-      player.position.x + direction.x * speed * delta,
-      -6,
-      6
-    );
-    player.position.z = THREE.MathUtils.clamp(
-      player.position.z + direction.y * speed * delta,
-      -5,
-      7
-    );
+      const targetRotation = Math.atan2(direction.x, direction.y);
+      const angleDifference = Math.atan2(
+        Math.sin(targetRotation - player.rotation.y),
+        Math.cos(targetRotation - player.rotation.y)
+      );
+      player.rotation.y += angleDifference * (1 - Math.exp(-12 * delta));
 
-    const targetRotation = Math.atan2(direction.x, direction.y);
-    const angleDifference = Math.atan2(
-      Math.sin(targetRotation - player.rotation.y),
-      Math.cos(targetRotation - player.rotation.y)
-    );
-    player.rotation.y += angleDifference * (1 - Math.exp(-12 * delta));
+      gaitTime.current += delta * 10;
+    }
+
+    // Opposite arm/leg swings create a simple alternating walk cycle.
+    const gaitSwing = isMoving ? Math.sin(gaitTime.current) * 0.48 : 0;
+
+    armRefs.current.forEach((arm, index) => {
+      if (!arm) return;
+      const side = index === 0 ? 1 : -1;
+      arm.rotation.x = THREE.MathUtils.damp(
+        arm.rotation.x,
+        gaitSwing * side * 0.75,
+        14,
+        delta
+      );
+    });
+
+    legRefs.current.forEach((leg, index) => {
+      if (!leg) return;
+      const side = index === 0 ? -1 : 1;
+      leg.rotation.x = THREE.MathUtils.damp(
+        leg.rotation.x,
+        gaitSwing * side,
+        14,
+        delta
+      );
+    });
   });
 
   const armor = "#18334d";
@@ -268,36 +299,32 @@ function Avatar() {
         </mesh>
       ))}
 
-      {/* UPPER ARMS */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.45, 1.15, 0]}>
-          <cylinderGeometry args={[0.12, 0.105, 0.42, 20]} />
-          <meshStandardMaterial color={armor} metalness={0.75} />
-        </mesh>
-      ))}
-
-      {/* ELBOW ARMOR */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.45, 0.91, 0]}>
-          <sphereGeometry args={[0.12, 16, 16]} />
-          <meshStandardMaterial color={metal} metalness={0.9} />
-        </mesh>
-      ))}
-
-      {/* FOREARMS */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.45, 0.73, 0]}>
-          <cylinderGeometry args={[0.105, 0.09, 0.32, 20]} />
-          <meshStandardMaterial color={armorLight} metalness={0.8} />
-        </mesh>
-      ))}
-
-      {/* GLOVES */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.45, 0.52, 0.02]}>
-          <sphereGeometry args={[0.12, 20, 20]} />
-          <meshStandardMaterial color={dark} metalness={0.6} />
-        </mesh>
+      {/* ANIMATED ARMS: pivot at each shoulder */}
+      {[-1, 1].map((side, index) => (
+        <group
+          key={side}
+          ref={(node) => {
+            armRefs.current[index] = node;
+          }}
+          position={[side * 0.45, 1.48, 0]}
+        >
+          <mesh position={[0, -0.33, 0]}>
+            <cylinderGeometry args={[0.12, 0.105, 0.42, 20]} />
+            <meshStandardMaterial color={armor} metalness={0.75} />
+          </mesh>
+          <mesh position={[0, -0.57, 0]}>
+            <sphereGeometry args={[0.12, 16, 16]} />
+            <meshStandardMaterial color={metal} metalness={0.9} />
+          </mesh>
+          <mesh position={[0, -0.75, 0]}>
+            <cylinderGeometry args={[0.105, 0.09, 0.32, 20]} />
+            <meshStandardMaterial color={armorLight} metalness={0.8} />
+          </mesh>
+          <mesh position={[0, -0.96, 0.02]}>
+            <sphereGeometry args={[0.12, 20, 20]} />
+            <meshStandardMaterial color={dark} metalness={0.6} />
+          </mesh>
+        </group>
       ))}
 
       {/* WAIST ARMOR */}
@@ -306,40 +333,32 @@ function Avatar() {
         <meshStandardMaterial color={metal} metalness={0.85} />
       </mesh>
 
-      {/* LEFT THIGH */}
-      <mesh position={[-0.19, 0.40, 0]}>
-        <cylinderGeometry args={[0.15, 0.125, 0.62, 20]} />
-        <meshStandardMaterial color={armor} metalness={0.75} />
-      </mesh>
-
-      {/* RIGHT THIGH */}
-      <mesh position={[0.19, 0.40, 0]}>
-        <cylinderGeometry args={[0.15, 0.125, 0.62, 20]} />
-        <meshStandardMaterial color={armor} metalness={0.75} />
-      </mesh>
-
-      {/* KNEE ARMOR */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.19, 0.2, 0.1]}>
-          <boxGeometry args={[0.22, 0.19, 0.12]} />
-          <meshStandardMaterial color={metal} metalness={0.9} />
-        </mesh>
-      ))}
-
-      {/* LOWER LEGS */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.19, 0.07, 0]}>
-          <cylinderGeometry args={[0.12, 0.12, 0.25, 20]} />
-          <meshStandardMaterial color={armorLight} metalness={0.8} />
-        </mesh>
-      ))}
-
-      {/* BOOTS */}
-      {[-1, 1].map((side) => (
-        <mesh key={side} position={[side * 0.19, -0.035, 0.1]}>
-          <boxGeometry args={[0.25, 0.13, 0.4]} />
-          <meshStandardMaterial color={dark} metalness={0.8} />
-        </mesh>
+      {/* ANIMATED LEGS: pivot at each hip */}
+      {[-1, 1].map((side, index) => (
+        <group
+          key={side}
+          ref={(node) => {
+            legRefs.current[index] = node;
+          }}
+          position={[side * 0.19, 0.7, 0]}
+        >
+          <mesh position={[0, -0.3, 0]}>
+            <cylinderGeometry args={[0.15, 0.125, 0.62, 20]} />
+            <meshStandardMaterial color={armor} metalness={0.75} />
+          </mesh>
+          <mesh position={[0, -0.5, 0.1]}>
+            <boxGeometry args={[0.22, 0.19, 0.12]} />
+            <meshStandardMaterial color={metal} metalness={0.9} />
+          </mesh>
+          <mesh position={[0, -0.63, 0]}>
+            <cylinderGeometry args={[0.12, 0.12, 0.25, 20]} />
+            <meshStandardMaterial color={armorLight} metalness={0.8} />
+          </mesh>
+          <mesh position={[0, -0.735, 0.1]}>
+            <boxGeometry args={[0.25, 0.13, 0.4]} />
+            <meshStandardMaterial color={dark} metalness={0.8} />
+          </mesh>
+        </group>
       ))}
 
       {/* CYAN SUIT LIGHTING */}
