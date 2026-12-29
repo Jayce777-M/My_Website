@@ -28,12 +28,13 @@ const exhibitInfo: Record<ExhibitId, { title: string; subtitle: string; descript
   },
 };
 
-function GalleryWorld({ onInteract, interactionEnabled }: { onInteract:(id:ExhibitId)=>void; interactionEnabled:boolean }) {
+function GalleryWorld({ onInteract, onNearby, interactionEnabled }: { onInteract:(id:ExhibitId)=>void; onNearby:(id:ExhibitId|null)=>void; interactionEnabled:boolean }) {
   const player = useRef<THREE.Group>(null);
   const keys = useRef(new Set<string>());
   const arms = useRef<(THREE.Group | null)[]>([]);
   const legs = useRef<(THREE.Group | null)[]>([]);
   const gait = useRef(0);
+  const nearbyRef = useRef<ExhibitId|null>(null);
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -72,6 +73,14 @@ function GalleryWorld({ onInteract, interactionEnabled }: { onInteract:(id:Exhib
     const forward = (k.has("w") || k.has("arrowup") ? 1 : 0) - (k.has("s") || k.has("arrowdown") ? 1 : 0);
     const sideways = (k.has("d") || k.has("arrowright") ? 1 : 0) - (k.has("a") || k.has("arrowleft") ? 1 : 0);
     const moving = forward !== 0 || sideways !== 0;
+    const caltrackDistance = Math.hypot(astronaut.position.x - (-5.4), astronaut.position.z - (-1));
+    const meccafixDistance = Math.hypot(astronaut.position.x - 5.4, astronaut.position.z - (-1));
+    const nextNearby: ExhibitId|null = Math.min(caltrackDistance, meccafixDistance) <= 3.8
+      ? (caltrackDistance <= meccafixDistance ? "caltrack" : "meccafix") : null;
+    if (nearbyRef.current !== nextNearby) {
+      nearbyRef.current = nextNearby;
+      onNearby(nextNearby);
+    }
     if (moving) {
       const direction = new THREE.Vector3(sideways, 0, -forward).normalize();
       astronaut.position.x = THREE.MathUtils.clamp(astronaut.position.x + direction.x * 3.2 * delta, -8, 8);
@@ -122,20 +131,43 @@ function GalleryWorld({ onInteract, interactionEnabled }: { onInteract:(id:Exhib
   </group>;
 }
 
-function Exhibit({ position, title, subtitle, color, onSelect }: {
-  position:[number,number,number]; title:string; subtitle:string; color:string; onSelect:()=>void;
+function Exhibit({ position, title, subtitle, color, onSelect, nearby }: {
+  position:[number,number,number]; title:string; subtitle:string; color:string; onSelect:()=>void; nearby:boolean;
 }) {
   const orb = useRef<THREE.Mesh>(null);
+  const baseRing = useRef<THREE.Mesh>(null);
+  const pulseRing = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
-  useFrame(({clock}) => { if (orb.current) orb.current.rotation.y = clock.elapsedTime * 0.45; });
+  useFrame(({clock}, delta) => {
+    const t = clock.elapsedTime;
+    if (orb.current) {
+      orb.current.rotation.y = t * (nearby ? 1.15 : 0.45);
+      const target = nearby ? 1.13 + Math.sin(t * 3.2) * 0.055 : 1;
+      orb.current.scale.lerp(new THREE.Vector3(target,target,target), 1 - Math.exp(-7 * delta));
+    }
+    if (baseRing.current) {
+      const material = baseRing.current.material as THREE.MeshBasicMaterial;
+      material.opacity = nearby ? 0.9 : 0.62 + Math.sin(t * 1.8) * 0.12;
+    }
+    if (pulseRing.current) {
+      const pulse = (Math.sin(t * 2.8) + 1) / 2;
+      const scale = nearby ? 1.08 + pulse * 0.22 : 1 + pulse * 0.05;
+      pulseRing.current.scale.setScalar(scale);
+      (pulseRing.current.material as THREE.MeshBasicMaterial).opacity = nearby ? 0.5 + pulse * 0.35 : 0.12;
+    }
+  });
   return <group position={position} onClick={(event)=>{event.stopPropagation();onSelect();}} onPointerOver={()=>setHovered(true)} onPointerOut={()=>setHovered(false)}>
     <mesh position={[0,0.08,0]}>
       <cylinderGeometry args={[1.05,1.2,0.16,48]}/>
       <meshStandardMaterial color="#122a40" metalness={0.8}/>
     </mesh>
-    <mesh position={[0,0.18,0]}>
+    <mesh ref={baseRing} position={[0,0.18,0]}>
       <torusGeometry args={[0.92,0.025,8,64]}/>
-      <meshBasicMaterial color={color}/>
+      <meshBasicMaterial color={color} transparent opacity={0.7}/>
+    </mesh>
+    <mesh ref={pulseRing} position={[0,0.2,0]}>
+      <torusGeometry args={[1.13,0.018,8,64]}/>
+      <meshBasicMaterial color={color} transparent opacity={0.12}/>
     </mesh>
     <Float speed={1.1} floatIntensity={0.16}>
       <mesh ref={orb} position={[0,1.45,0]}>
@@ -145,8 +177,8 @@ function Exhibit({ position, title, subtitle, color, onSelect }: {
     </Float>
     <Text position={[0,2.55,0]} fontSize={0.28} color="#eafaff" anchorX="center">{title}</Text>
     <Text position={[0,2.18,0]} fontSize={0.12} color="#9cc9dc" anchorX="center">{subtitle}</Text>
-    <Text position={[0,0.52,0]} fontSize={0.105} color={hovered ? "#ffffff" : color} anchorX="center">CLICK TO EXPLORE</Text>
-    <pointLight position={[0,1.2,0]} color={color} intensity={hovered ? 1.8 : 1.1} distance={4}/>
+    <Text position={[0,0.52,0]} fontSize={0.105} color={hovered || nearby ? "#ffffff" : color} anchorX="center">{nearby ? "PRESS E / ENTER" : "CLICK TO EXPLORE"}</Text>
+    <pointLight position={[0,1.2,0]} color={color} intensity={nearby ? 3.2 : hovered ? 1.8 : 1.1} distance={nearby ? 6 : 4}/>
   </group>;
 }
 
@@ -186,7 +218,7 @@ function LoadingExhibit() {
   </group>;
 }
 
-function GalleryArchitecture({onSelect}: {onSelect:(id:ExhibitId)=>void}) {
+function GalleryArchitecture({onSelect, nearby}: {onSelect:(id:ExhibitId)=>void; nearby:ExhibitId|null}) {
   return <>
     <color attach="background" args={["#030916"]}/>
     <fog attach="fog" args={["#061426",10,29]}/>
@@ -230,8 +262,8 @@ function GalleryArchitecture({onSelect}: {onSelect:(id:ExhibitId)=>void}) {
     {[-8.9,8.9].map((x,i)=><group key={`wall-lights-${x}`} position={[x,0,0]}>{[-5,-2.5,0,2.5,5].map(z=><mesh key={z} position={[0,3.5,z]}><boxGeometry args={[0.045,5.4,0.06]}/><meshBasicMaterial color={i===0?"#28dfff":"#a78bfa"} transparent opacity={0.72}/></mesh>)}</group>)}
     <Text position={[0,5.95,-7.08]} fontSize={0.48} color="#a7edff" anchorX="center">INNOVATION GALLERY</Text>
     <Text position={[0,5.42,-7.06]} fontSize={0.16} color="#83aabd" anchorX="center">IDEAS ENGINEERED INTO REALITY</Text>
-    <Exhibit position={[-5.4,0,-1]} title="CALTRACK" subtitle="DAILY NUTRITION TRACKING" color="#28dfff" onSelect={()=>onSelect("caltrack")}/>
-    <Exhibit position={[5.4,0,-1]} title="MECCAFIX" subtitle="SMART VEHICLE DIAGNOSTICS" color="#a78bfa" onSelect={()=>onSelect("meccafix")}/>
+    <Exhibit position={[-5.4,0,-1]} title="CALTRACK" subtitle="DAILY NUTRITION TRACKING" color="#28dfff" nearby={nearby === "caltrack"} onSelect={()=>onSelect("caltrack")}/>
+    <Exhibit position={[5.4,0,-1]} title="MECCAFIX" subtitle="SMART VEHICLE DIAGNOSTICS" color="#a78bfa" nearby={nearby === "meccafix"} onSelect={()=>onSelect("meccafix")}/>
     <LoadingExhibit/>
     <Float speed={0.7} rotationIntensity={0.08} floatIntensity={0.12}>
       <group position={[0,3.35,-2.5]}>
@@ -246,6 +278,7 @@ function GalleryArchitecture({onSelect}: {onSelect:(id:ExhibitId)=>void}) {
 
 export default function InnovationGalleryScene({onExit}:{onExit:()=>void}) {
   const [selected, setSelected] = useState<ExhibitId|null>(null);
+  const [nearby, setNearby] = useState<ExhibitId|null>(null);
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -261,8 +294,8 @@ export default function InnovationGalleryScene({onExit}:{onExit:()=>void}) {
 
   return <div style={{position:"absolute",inset:0,zIndex:30,background:"#030916"}}>
     <Canvas style={{position:"absolute",inset:0,zIndex:0}} camera={{position:[0,3.1,9.5],fov:58}} shadows dpr={[1,1.5]}>
-      <GalleryArchitecture onSelect={setSelected}/>
-      <GalleryWorld onInteract={setSelected} interactionEnabled={selected === null}/>
+      <GalleryArchitecture onSelect={setSelected} nearby={nearby}/>
+      <GalleryWorld onInteract={setSelected} onNearby={setNearby} interactionEnabled={selected === null}/>
     </Canvas>
     <div style={{position:"absolute",left:22,top:22,zIndex:100,pointerEvents:"none",color:"#b9efff",fontFamily:"monospace",fontSize:12,padding:"10px 14px",border:"1px solid rgba(80,220,255,.45)",background:"rgba(3,12,25,.82)",borderRadius:8}}>
       ZONE 01 / INNOVATION GALLERY
@@ -278,6 +311,9 @@ export default function InnovationGalleryScene({onExit}:{onExit:()=>void}) {
     <div style={{position:"absolute",left:22,bottom:20,zIndex:100,pointerEvents:"none",color:"#a7c7d8",fontFamily:"monospace",fontSize:11,padding:"9px 12px",background:"rgba(3,12,25,.82)",borderRadius:7}}>
       MOVE: W A S D / ARROWS · E / ENTER NEAR AN EXHIBIT · ESC TO EXIT
     </div>
+    {nearby && !info && <div style={{position:"absolute",left:"50%",bottom:76,transform:"translateX(-50%)",zIndex:110,pointerEvents:"none",padding:"11px 18px",border:`1px solid ${exhibitInfo[nearby].color}99`,borderRadius:10,background:"rgba(3,12,25,.88)",boxShadow:`0 0 28px ${exhibitInfo[nearby].color}35`,color:"#eafaff",fontFamily:"monospace",fontSize:12,letterSpacing:".08em",whiteSpace:"nowrap"}}>
+      <span style={{color:exhibitInfo[nearby].color}}>E / ENTER</span> · INTERACT WITH {exhibitInfo[nearby].title}
+    </div>}
     {info && <div role="dialog" aria-modal="true" aria-label={`${info.title} project details`} onClick={()=>setSelected(null)}
       style={{position:"absolute",inset:0,zIndex:150,display:"grid",placeItems:"center",padding:20,background:"rgba(0,5,14,.68)",backdropFilter:"blur(7px)"}}>
       <article onClick={event=>event.stopPropagation()} style={{position:"relative",width:"min(560px,100%)",maxHeight:"min(78vh,680px)",overflowY:"auto",padding:"28px",border:`1px solid ${info.color}88`,borderRadius:16,color:"#eafaff",background:"linear-gradient(145deg,rgba(8,27,47,.98),rgba(3,10,24,.98))",boxShadow:`0 0 45px ${info.color}25`,fontFamily:"system-ui,sans-serif"}}>
