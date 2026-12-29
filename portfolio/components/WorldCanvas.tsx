@@ -14,9 +14,9 @@ type Zone = {
 };
 
 const zones: Zone[] = [
-  { id: "projects", title: "PROJECT LAB", subtitle: "AI · SOFTWARE · BUILDS", color: "#6fe5ff", position: [-10, 0.15, -3.0] },
-  { id: "experience", title: "ENGINEERING HQ", subtitle: "EXPERIENCE · SKILLS", color: "#a78bfa", position: [0, 0.15, -6.2] },
-  { id: "education", title: "THE ACADEMY", subtitle: "EDUCATION · LEARNING", color: "#7ef0c2", position: [10, 0.15, -3.0] },
+  { id: "projects", title: "PROJECT LAB", subtitle: "AI · SOFTWARE · BUILDS", color: "#6fe5ff", position: [-13.5, 0.15, -4.0] },
+  { id: "experience", title: "ENGINEERING HQ", subtitle: "EXPERIENCE · SKILLS", color: "#a78bfa", position: [0, 0.15, -10.0] },
+  { id: "education", title: "THE ACADEMY", subtitle: "EDUCATION · LEARNING", color: "#7ef0c2", position: [13.5, 0.15, -4.0] },
 ];
 
 function NeonRing({ color, radius = 1.1 }: { color: string; radius?: number }) {
@@ -121,78 +121,223 @@ const campusTrees: Array<{
   scale: number;
   tint?: string;
 }> = [
-  { position: [-13.2, 0, -8.5], scale: 1.05 },
-  { position: [-14.0, 0, 0.5], scale: 0.85, tint: "#194c50" },
+  { position: [-20.0, 0, -9.0], scale: 1.05 },
+  { position: [-19.5, 0, 0.5], scale: 0.85, tint: "#194c50" },
   { position: [-12.5, 0, 7.0], scale: 1.15 },
   { position: [-8.0, 0, 9.0], scale: 0.9, tint: "#194c50" },
   { position: [-4.8, 0, -10.0], scale: 0.8 },
   { position: [4.8, 0, -10.0], scale: 1.0, tint: "#194c50" },
   { position: [8.0, 0, 9.0], scale: 0.9 },
   { position: [12.5, 0, 7.0], scale: 1.1, tint: "#194c50" },
-  { position: [14.0, 0, 0.5], scale: 0.85 },
-  { position: [13.2, 0, -8.5], scale: 1.05, tint: "#194c50" },
+  { position: [19.5, 0, 0.5], scale: 0.85 },
+  { position: [20.0, 0, -9.0], scale: 1.05, tint: "#194c50" },
   { position: [-7.5, 0, 16.8], scale: 0.8 },
   { position: [7.5, 0, 16.8], scale: 0.8, tint: "#194c50" },
 ];
 
-function Building({ zone, onSelect, isActive }: { zone: Zone; onSelect: (id: string) => void; isActive: boolean }) {
+function Building({ zone, onEnter, isActive }: { zone: Zone; onEnter: (id: string) => void; isActive: boolean }) {
   const [hovered, setHovered] = useState(false);
-  const group = useRef<THREE.Group>(null);
-  useFrame((_, delta) => {
-    if (group.current) group.current.rotation.y += delta * (hovered ? 0.16 : 0.035);
-  });
+  const isEngineering = zone.id === "experience";
+  const isAcademy = zone.id === "education";
+  const accent = zone.color;
+  const width = isEngineering ? 6.8 : isAcademy ? 7.4 : 7.0;
+  const depth = isEngineering ? 5.4 : 5.2;
+  const height = isEngineering ? 9.2 : isAcademy ? 6.4 : 6.0;
+  const floors = isEngineering ? 4 : 3;
+
+  const enter = () => onEnter(zone.id);
 
   return (
-    <group position={zone.position}>
-      <group ref={group} scale={1.5}>
-        <mesh position={[0, 0.72, 0]} castShadow onClick={() => onSelect(zone.id)} onPointerOver={() => setHovered(true)} onPointerOut={() => setHovered(false)}>
-          <boxGeometry args={[1.55, 1.45, 1.25]} />
-          <meshStandardMaterial color="#101d36" metalness={0.78} roughness={0.28} emissive={zone.color} emissiveIntensity={hovered ? 0.35 : 0.12} />
+    <group
+      position={zone.position}
+      onClick={(event) => { event.stopPropagation(); enter(); }}
+      onPointerOver={() => setHovered(true)}
+      onPointerOut={() => setHovered(false)}
+    >
+      {/* Monumental foundation and illuminated perimeter */}
+      <mesh position={[0, 0.12, 0]} receiveShadow>
+        <boxGeometry args={[width + 0.9, 0.24, depth + 0.9]} />
+        <meshStandardMaterial color="#101d32" metalness={0.82} roughness={0.34} />
+      </mesh>
+      <mesh position={[0, 0.27, 0]}>
+        <boxGeometry args={[width + 0.5, 0.07, depth + 0.5]} />
+        <meshBasicMaterial color={accent} transparent opacity={hovered ? 0.9 : 0.58} />
+      </mesh>
+
+      {/* Main structural mass */}
+      <mesh position={[0, height / 2 + 0.28, 0]} castShadow receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial color="#101d2d" metalness={0.78} roughness={0.3} />
+      </mesh>
+
+      {/* Front glass facade, split around the central entrance */}
+      {[-1, 1].map((side) => (
+        <mesh key={`front-glass-${side}`} position={[side * (width * 0.29), height * 0.54 + 0.28, depth / 2 + 0.018]}>
+          <boxGeometry args={[width * 0.39, height * 0.78, 0.045]} />
+          <meshPhysicalMaterial
+            color="#164765"
+            metalness={0.42}
+            roughness={0.16}
+            transparent
+            opacity={0.48}
+            emissive={accent}
+            emissiveIntensity={0.12}
+          />
         </mesh>
-        <mesh position={[0, 1.52, 0]} rotation={[0, Math.PI / 4, 0]}>
-          <coneGeometry args={[1.12, 0.55, 4]} />
-          <meshStandardMaterial color="#172b4d" metalness={0.65} roughness={0.25} emissive={zone.color} emissiveIntensity={0.22} />
+      ))}
+
+      {/* Deep, dark entrance recess; later milestone will make this walkable */}
+      <mesh position={[0, 1.62, depth / 2 + 0.035]}>
+        <boxGeometry args={[width * 0.27, 2.75, 0.06]} />
+        <meshBasicMaterial color="#020a15" />
+      </mesh>
+      <mesh position={[0, 3.12, depth / 2 + 0.11]}>
+        <boxGeometry args={[width * 0.32, 0.18, 0.24]} />
+        <meshStandardMaterial color="#28465e" metalness={0.9} roughness={0.2} emissive={accent} emissiveIntensity={0.55} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={`door-pillar-${side}`} position={[side * (width * 0.17), 1.65, depth / 2 + 0.13]}>
+          <boxGeometry args={[0.22, 3.15, 0.28]} />
+          <meshStandardMaterial color="#607b91" metalness={0.88} roughness={0.24} emissive={accent} emissiveIntensity={0.2} />
         </mesh>
-        {[-0.42, 0, 0.42].map((x) => (
-          <mesh key={x} position={[x, 0.78, 0.636]}>
-            <boxGeometry args={[0.13, 0.62, 0.025]} />
-            <meshBasicMaterial color={zone.color} />
+      ))}
+
+      {/* Horizontal floor bands and repeated window bays */}
+      {Array.from({ length: floors }).map((_, floor) => {
+        const y = 1.1 + floor * (height / floors);
+        return (
+          <group key={`floor-${floor}`}>
+            <mesh position={[0, y + 0.28, depth / 2 + 0.075]}>
+              <boxGeometry args={[width + 0.16, 0.11, 0.16]} />
+              <meshStandardMaterial color="#3a5268" metalness={0.9} roughness={0.24} emissive={accent} emissiveIntensity={0.24} />
+            </mesh>
+            {Array.from({ length: 5 }).map((__, column) => (
+              <mesh key={`window-${column}`} position={[(column - 2) * (width * 0.155), y + 0.65, depth / 2 + 0.055]}>
+                <boxGeometry args={[width * 0.085, 0.46, 0.035]} />
+                <meshBasicMaterial color={accent} transparent opacity={column % 2 === 0 ? 0.78 : 0.42} />
+              </mesh>
+            ))}
+          </group>
+        );
+      })}
+
+      {/* Vertical ribs make the facade read as a large engineered structure */}
+      {Array.from({ length: 6 }).map((_, index) => (
+        <mesh key={`rib-${index}`} position={[(index - 2.5) * (width / 5), height / 2 + 0.3, depth / 2 + 0.12]}>
+          <boxGeometry args={[0.12, height + 0.12, 0.2]} />
+          <meshStandardMaterial color="#526b82" metalness={0.9} roughness={0.25} />
+        </mesh>
+      ))}
+
+      {/* Layered roofline */}
+      <mesh position={[0, height + 0.42, 0]} castShadow>
+        <boxGeometry args={[width + 0.65, 0.38, depth + 0.65]} />
+        <meshStandardMaterial color="#243a52" metalness={0.86} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, height + 0.64, 0]}>
+        <boxGeometry args={[width * 0.76, 0.08, depth * 0.76]} />
+        <meshBasicMaterial color={accent} transparent opacity={0.72} />
+      </mesh>
+
+      {/* Distinctive building silhouettes */}
+      {isEngineering ? (
+        <>
+          <mesh position={[0, height + 1.25, 0]} castShadow>
+            <boxGeometry args={[width * 0.66, 1.1, depth * 0.68]} />
+            <meshStandardMaterial color="#172b43" metalness={0.82} roughness={0.24} emissive={accent} emissiveIntensity={0.16} />
           </mesh>
-        ))}
-        <mesh position={[0, 0.05, 0]}>
-          <boxGeometry args={[1.9, 0.12, 1.65]} />
-          <meshStandardMaterial color="#172b48" metalness={0.8} roughness={0.35} />
-        </mesh>
-      </group>
+          <mesh position={[0, height + 1.85, 0]}>
+            <cylinderGeometry args={[0.08, 0.2, 1.0, 8]} />
+            <meshBasicMaterial color={accent} />
+          </mesh>
+        </>
+      ) : isAcademy ? (
+        <>
+          <mesh position={[0, height + 1.0, 0]} castShadow>
+            <cylinderGeometry args={[2.05, 2.35, 1.25, 12, 1, false]} />
+            <meshPhysicalMaterial color="#1b5270" metalness={0.28} roughness={0.18} transparent opacity={0.58} emissive={accent} emissiveIntensity={0.2} />
+          </mesh>
+          <mesh position={[0, height + 1.68, 0]}>
+            <sphereGeometry args={[1.45, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshPhysicalMaterial color="#3d9fbd" metalness={0.25} roughness={0.16} transparent opacity={0.52} emissive={accent} emissiveIntensity={0.2} />
+          </mesh>
+        </>
+      ) : (
+        <>
+          {/* Gallery's broad suspended upper wing */}
+          <mesh position={[0, height + 0.92, -0.15]} castShadow>
+            <boxGeometry args={[width * 0.82, 0.82, depth * 0.76]} />
+            <meshStandardMaterial color="#1a344b" metalness={0.82} roughness={0.23} emissive={accent} emissiveIntensity={0.13} />
+          </mesh>
+          <mesh position={[0, height + 1.36, -0.15]}>
+            <boxGeometry args={[width * 0.72, 0.07, depth * 0.66]} />
+            <meshBasicMaterial color={accent} />
+          </mesh>
+        </>
+      )}
+
+      {/* Corner pylons and vertical cyan light strips */}
+      {[-1, 1].flatMap((x) =>
+        [-1, 1].map((z) => (
+          <group key={`corner-${x}-${z}`} position={[x * (width / 2 + 0.08), 0, z * (depth / 2 + 0.08)]}>
+            <mesh position={[0, height / 2 + 0.32, 0]} castShadow>
+              <boxGeometry args={[0.28, height + 0.12, 0.28]} />
+              <meshStandardMaterial color="#526c82" metalness={0.9} roughness={0.22} />
+            </mesh>
+            <mesh position={[0, height / 2 + 0.32, 0.16]}>
+              <boxGeometry args={[0.055, height * 0.82, 0.025]} />
+              <meshBasicMaterial color={accent} />
+            </mesh>
+          </group>
+        ))
+      )}
+
+      {/* Floating museum identification */}
+      <Float speed={0.7} rotationIntensity={0.015} floatIntensity={0.07}>
+        <Text
+          position={[0, height + (isEngineering ? 3.05 : 2.45), 0]}
+          fontSize={0.42}
+          maxWidth={width + 2}
+          color={hovered ? "#ffffff" : accent}
+          anchorX="center"
+          anchorY="middle"
+          outlineWidth={0.025}
+          outlineColor="#04101c"
+        >
+          {zone.title}
+        </Text>
+        <Text
+          position={[0, height + (isEngineering ? 2.55 : 1.95), 0]}
+          fontSize={0.14}
+          color="#b9d5e8"
+          anchorX="center"
+          anchorY="middle"
+        >
+          {zone.subtitle}
+        </Text>
+      </Float>
+
       {isActive && (
         <Text
-          position={[0, 3.45, 0]}
-          fontSize={0.16}
+          position={[0, height + (isEngineering ? 3.65 : 3.05), 0]}
+          fontSize={0.2}
           color="#ffffff"
           anchorX="center"
           anchorY="middle"
-          outlineWidth={0.018}
+          outlineWidth={0.02}
           outlineColor="#061321"
         >
           PRESS E TO INTERACT
         </Text>
       )}
-      <Float speed={1.5} floatIntensity={0.12}>
-        <Text position={[0, 3.05, 0]} fontSize={0.2} color={hovered ? "#ffffff" : zone.color} anchorX="center" anchorY="middle" outlineWidth={0.012} outlineColor="#07101f">
-          {zone.title}
-        </Text>
-        <Text position={[0, 2.78, 0]} fontSize={0.075} color="#a9bddb" anchorX="center" anchorY="middle">
-          {zone.subtitle}
-        </Text>
-      </Float>
-      <group position={[0, 0.03, 0]}>
-        <NeonRing color={zone.color} radius={1.62} />
+
+      <group position={[0, 0.31, 0]}>
+        <NeonRing color={accent} radius={Math.max(width, depth) * 0.68} />
       </group>
-      {hovered && <Sparkles count={18} scale={[2, 2, 2]} size={2.5} color={zone.color} />}
+      {hovered && <Sparkles count={36} scale={[width + 2, height + 2, depth + 2]} size={2.2} color={accent} />}
     </group>
   );
 }
-
 
 
 function Avatar({
@@ -311,12 +456,12 @@ function Avatar({
 
       player.position.x = THREE.MathUtils.clamp(
         player.position.x + direction.x * speed * delta,
-        -14,
-        14
+        -19,
+        19
       );
       player.position.z = THREE.MathUtils.clamp(
         player.position.z + direction.y * speed * delta,
-        -12,
+        -17,
         20
       );
 
@@ -707,7 +852,7 @@ function AmbientBeacon({ position, color }: {
   </group>;
 }
 
-function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
+function WorldScene({ onSelect, onEnter }: { onSelect: (id: string) => void; onEnter: (id: string) => void }) {
   const floor = useMemo(() => new THREE.PlaneGeometry(200, 200), []);
   const [activeZoneId, setActiveZoneId] = useState<string | null>(null);
   // Camera remains stable while the first movement controller is tested.
@@ -734,18 +879,18 @@ function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
       </mesh>
       {/* One continuous route: arrival plaza -> promenade -> cross-campus walk -> entrances. */}
       <CampusPath position={[0, -0.035, 4.6]} length={14.0} accent="#35cfff" />
-      <CampusPath position={[0, -0.03, -2.4]} length={20.5} rotation={Math.PI / 2} accent="#a78bfa" />
+      <CampusPath position={[0, -0.03, -2.4]} length={28.5} rotation={Math.PI / 2} accent="#a78bfa" />
 
-      {/* Short entrance spurs meet paved landings at the two outer buildings. */}
-      <CampusPath position={[-10, -0.03, -1.825]} length={1.15} accent="#35cfff" />
-      <CampusPath position={[10, -0.03, -1.825]} length={1.15} accent="#35cfff" />
+      {/* Entrance spurs now reach the more widely spaced outer buildings. */}
+      <CampusPath position={[-13.5, -0.03, -1.9]} length={2.0} accent="#35cfff" />
+      <CampusPath position={[13.5, -0.03, -1.9]} length={2.0} accent="#35cfff" />
 
-      {/* Engineering HQ gets its own direct connector from the central walkway. */}
-      <CampusPath position={[0, -0.03, -3.75]} length={2.7} accent="#35cfff" />
+      {/* Engineering HQ gets a longer direct connector from the central walkway. */}
+      <CampusPath position={[0, -0.03, -4.95]} length={5.1} accent="#35cfff" />
 
       {/* Paved entrance landings bridge the final few feet to each building facade. */}
-      {[-10, 0, 10].map((x) => (
-        <group key={`entrance-landing-${x}`} position={[x, -0.018, x === 0 ? -5.35 : -1.15]}>
+      {[-13.5, 0, 13.5].map((x) => (
+        <group key={`entrance-landing-${x}`} position={[x, -0.018, x === 0 ? -7.15 : -0.95]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[2.8, 1.35]} />
             <meshStandardMaterial color="#15263d" metalness={0.68} roughness={0.46} />
@@ -807,7 +952,7 @@ function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
         <Building
           key={zone.id}
           zone={zone}
-          onSelect={onSelect}
+          onEnter={onEnter}
           isActive={activeZoneId === zone.id}
         />
       ))}
@@ -820,7 +965,7 @@ function WorldScene({ onSelect }: { onSelect: (id: string) => void }) {
   );
 }
 
-export default function WorldCanvas({ onSelect }: { onSelect: (id: string) => void }) {
+export default function WorldCanvas({ onSelect, onEnter }: { onSelect: (id: string) => void; onEnter: (id: string) => void }) {
   const [ready, setReady] = useState(false);
   useEffect(() => setReady(true), []);
   if (!ready) return <div className="world-canvas" aria-hidden="true" />;
@@ -828,7 +973,7 @@ export default function WorldCanvas({ onSelect }: { onSelect: (id: string) => vo
     <div className="world-canvas" aria-label="Interactive 3D developer universe. Select a glowing building to explore a section.">
       <Canvas camera={{ position: [0, 6.2, 3], fov: 58 }} dpr={[1, 1.6]} gl={{ antialias: true, alpha: false }}>
         <Suspense fallback={null}>
-          <WorldScene onSelect={onSelect} />
+          <WorldScene onSelect={onSelect} onEnter={onEnter} />
         </Suspense>
       </Canvas>
     </div>

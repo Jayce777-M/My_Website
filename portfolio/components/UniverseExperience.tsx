@@ -10,6 +10,7 @@ import {
 import { useState, type ReactNode } from "react";
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas"), { ssr: false });
+const InnovationGalleryScene = dynamic(() => import("./InnovationGalleryScene"), { ssr: false });
 
 type ZoneId = "projects" | "experience" | "education";
 
@@ -118,6 +119,7 @@ function Academy() {
 export default function UniverseExperience() {
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
   const [terminalOpen, setTerminalOpen] = useState(false);
+  const [interiorOpen, setInteriorOpen] = useState(false);
   const closeZone = () => setActiveZone(null);
 
   return <main className="universe-shell">
@@ -134,21 +136,29 @@ export default function UniverseExperience() {
       <div className="status"><span className="status-dot" /> SYSTEM ONLINE</div>
     </header>
 
-    <section className="hero" id="home">
-      <WorldCanvas onSelect={(zone) => setActiveZone(zone as ZoneId)} />
+    <section className="hero" id="home" style={{ position: "relative" }}>
+      {interiorOpen ? <InnovationGalleryScene onExit={() => setInteriorOpen(false)} /> : (
+        <WorldCanvas
+          onSelect={(zone) => setActiveZone(zone as ZoneId)}
+          onEnter={(zone) => {
+            if (zone === "projects") { setActiveZone(null); setInteriorOpen(true); }
+            else setActiveZone(zone as ZoneId);
+          }}
+        />
+      )}
       <div className="hero-vignette" />
-      <motion.div className="hero-content" initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
-        <div className="eyebrow">FULL-STACK ENGINEERING · APPLIED AI</div>
-        <h1>BUILDING<br /><span>BEYOND</span><span className="accent">BOUNDARIES.</span></h1>
-        <p className="hero-copy">I'm <strong>Jireh</strong> — a computer science graduate building intelligent applications and thoughtful software that solve problems in the real world.</p>
-        <div className="hero-actions">
-          <a className="button button-primary" href="#zones">Explore my universe <ArrowRight size={15} /></a>
-          <button className="button" onClick={() => setTerminalOpen(true)}><Terminal size={15} /> Open terminal</button>
+      <motion.div className="hero-content" style={{ maxWidth: 520, padding: "clamp(16px, 2vw, 26px)", transform: "translateY(-2%)" }} initial={{ opacity: 0, y: 22 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease: "easeOut" }}>
+        <div className="eyebrow" style={{ fontSize: "clamp(9px, .8vw, 11px)", letterSpacing: ".16em" }}>FULL-STACK ENGINEERING · APPLIED AI</div>
+        <h1 style={{ fontSize: "clamp(2.15rem, 4.1vw, 4.35rem)", lineHeight: ".91", letterSpacing: "-.055em", margin: "12px 0" }}>BUILDING<br /><span>BEYOND</span><span className="accent">BOUNDARIES.</span></h1>
+        <p className="hero-copy" style={{ maxWidth: 390, fontSize: "clamp(.82rem, 1vw, .96rem)", lineHeight: 1.55 }}>I'm <strong>Jireh</strong> — a computer science graduate building intelligent applications and thoughtful software that solve problems in the real world.</p>
+        <div className="hero-actions" style={{ gap: 8, marginTop: 14 }}>
+          <a className="button button-primary" style={{ padding: "9px 13px", fontSize: 12 }} href="#zones">Explore universe <ArrowRight size={13} /></a>
+          <button className="button" style={{ padding: "9px 13px", fontSize: 12 }} onClick={() => setTerminalOpen(true)}><Terminal size={13} /> Terminal</button>
         </div>
-        <div className="hero-meta"><span><MapPin size={12} /> <b>SOFTWARE · AI</b></span><span><Cpu size={12} /> <b>BUILDING WHAT'S NEXT</b></span></div>
-        <div className="control-hint" style={{ marginTop: 18 }}>WASD / ARROWS TO MOVE · E TO INTERACT · CLICK A STRUCTURE TO ENTER</div>
+        <div className="hero-meta" style={{ marginTop: 12, fontSize: 10 }}><span><MapPin size={11} /> <b>SOFTWARE · AI</b></span><span><Cpu size={11} /> <b>BUILDING WHAT'S NEXT</b></span></div>
+        <div className="control-hint" style={{ marginTop: 10, fontSize: 9, maxWidth: 390 }}>WASD / ARROWS TO MOVE · E TO INTERACT · CLICK A STRUCTURE TO ENTER</div>
       </motion.div>
-      <div className="world-hud">
+      <div className="world-hud" style={{ transform: "scale(.84)", transformOrigin: "top right", opacity: .88 }}>
         <div className="hud-label">EXPLORER PROFILE</div><div className="hud-title">JIREH / ENGINEER</div>
         <div className="hud-row"><span>MISSION PROGRESS</span><span>IN PROGRESS</span></div><div className="hud-bar"><span /></div>
         <div className="hud-row"><span>ACTIVE SPECIALTY</span><span>AI + FULL STACK</span></div>
