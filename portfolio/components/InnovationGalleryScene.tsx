@@ -131,20 +131,160 @@ function GalleryWorld({ onInteract, onNearby, interactionEnabled }: { onInteract
   </group>;
 }
 
+
+function CalTrackHologram() {
+  const group = useRef<THREE.Group>(null);
+  const scan = useRef<THREE.Mesh>(null);
+  useFrame(({clock}, delta) => {
+    const t = clock.elapsedTime;
+    if (group.current) {
+      group.current.rotation.y = Math.sin(t * 0.35) * 0.08;
+      group.current.position.y = 1.52 + Math.sin(t * 1.1) * 0.045;
+    }
+    if (scan.current) scan.current.position.y = -0.42 + ((t * 0.55) % 0.84);
+  });
+  const barHeights = [0.24, 0.43, 0.31, 0.58, 0.48, 0.7, 0.56];
+  return <group ref={group} position={[0,1.52,0]}>
+    {/* A readable nutrition console: dashboard, macro bars, food sample and scan halo. */}
+    <mesh position={[0,0.02,0]}><boxGeometry args={[1.72,0.94,0.12]}/><meshBasicMaterial color="#0b6f91" wireframe transparent opacity={0.8}/></mesh>
+    <mesh position={[0,0.02,0.075]}><planeGeometry args={[1.58,0.8]}/><meshBasicMaterial color="#06263a" transparent opacity={0.78}/></mesh>
+    <Text position={[-0.68,0.31,0.09]} fontSize={0.105} color="#a9f5ff" anchorX="left">DAILY INTAKE</Text>
+    <Text position={[-0.68,0.08,0.095]} fontSize={0.19} color="#f2ffff" anchorX="left">1,840</Text>
+    <Text position={[-0.68,-0.12,0.095]} fontSize={0.075} color="#7bdcf1" anchorX="left">KCAL / 2,200 GOAL</Text>
+    {barHeights.map((h,i)=><group key={i} position={[-0.55+i*0.18,-0.34,0.11]}>
+      <mesh position={[0,h/2,0]}><boxGeometry args={[0.085,h,0.025]}/><meshBasicMaterial color={i===5?"#b5ffcf":"#28dfff"}/></mesh>
+    </group>)}
+    <mesh position={[0.48,0.12,0.13]}><circleGeometry args={[0.22,40]}/><meshBasicMaterial color="#28dfff" transparent opacity={0.13}/></mesh>
+    <mesh position={[0.48,0.12,0.15]}><ringGeometry args={[0.145,0.18,40]}/><meshBasicMaterial color="#8bffcf"/></mesh>
+    <Text position={[0.48,0.1,0.17]} fontSize={0.095} color="#dffff2" anchorX="center">84%</Text>
+    <Text position={[0.48,-0.19,0.15]} fontSize={0.065} color="#8ce8f8" anchorX="center">GOAL</Text>
+    {/* Floating food sample with leaf garnish */}
+    <group position={[1.52,0.62,0.05]} scale={0.58}>
+      <mesh rotation={[0.12,0.2,0]}><sphereGeometry args={[0.31,24,18]}/><meshPhysicalMaterial color="#65e8bd" emissive="#087d72" emissiveIntensity={0.65} transparent opacity={0.62}/></mesh>
+      <mesh position={[-0.1,0.24,0.04]} rotation={[0,0,-0.55]}><sphereGeometry args={[0.11,12,10]}/><meshBasicMaterial color="#b5ff9e"/></mesh>
+      <mesh position={[0.12,0.2,0.04]} rotation={[0,0,0.5]}><sphereGeometry args={[0.09,12,10]}/><meshBasicMaterial color="#eaffb0"/></mesh>
+      <mesh position={[0,-0.42,0]}><torusGeometry args={[0.39,0.012,8,48]}/><meshBasicMaterial color="#8bffcf" transparent opacity={0.72}/></mesh>
+    </group>
+    <mesh ref={scan} position={[0,-0.42,0.2]}><boxGeometry args={[1.5,0.018,0.012]}/><meshBasicMaterial color="#a8ffdb" transparent opacity={0.9}/></mesh>
+    <mesh rotation={[Math.PI/2,0,0]}><torusGeometry args={[1.12,0.012,8,64]}/><meshBasicMaterial color="#28dfff" transparent opacity={0.72}/></mesh>
+    <mesh rotation={[Math.PI/2,0.55,0]}><torusGeometry args={[1.28,0.008,8,64]}/><meshBasicMaterial color="#9affd2" transparent opacity={0.38}/></mesh>
+    <pointLight position={[0,0.5,0.5]} color="#28dfff" intensity={2.1} distance={3.5}/>
+  </group>;
+}
+
+function MeccaFixHologram() {
+  const group = useRef<THREE.Group>(null);
+  const scan = useRef<THREE.Mesh>(null);
+  useFrame(({clock}) => {
+    const t = clock.elapsedTime;
+    if (group.current) {
+      group.current.rotation.y = Math.sin(t * 0.24) * 0.055;
+      group.current.position.y = 1.48 + Math.sin(t * 1.0) * 0.035;
+    }
+    if (scan.current) scan.current.position.y = -0.18 + ((t * 0.55) % 0.42);
+  });
+
+  // Low, wide sports-sedan silhouette. The vehicle's nose faces +Z.
+  const wheelPositions: [number,number,number][] = [
+    [-0.43,-0.18,0.48], [0.43,-0.18,0.48],
+    [-0.43,-0.18,-0.48], [0.43,-0.18,-0.48],
+  ];
+
+  return <group ref={group} position={[0,1.48,0]}>
+    {/* Sculpted-looking low body: separate hood, cabin and rear deck create a sedan profile. */}
+    <mesh position={[0,-0.045,0]} scale={[1,1,1]}>
+      <boxGeometry args={[0.88,0.24,1.62]}/>
+      <meshPhysicalMaterial color="#7f72d8" metalness={0.55} roughness={0.24} transparent opacity={0.72} emissive="#352b83" emissiveIntensity={0.35}/>
+    </mesh>
+    <mesh position={[0,0.055,0.53]}>
+      <boxGeometry args={[0.82,0.18,0.48]}/>
+      <meshPhysicalMaterial color="#9d94ef" metalness={0.48} roughness={0.26} transparent opacity={0.78} emissive="#4034a0" emissiveIntensity={0.28}/>
+    </mesh>
+    <mesh position={[0,0.055,-0.55]}>
+      <boxGeometry args={[0.82,0.17,0.42]}/>
+      <meshPhysicalMaterial color="#766bd0" metalness={0.5} roughness={0.28} transparent opacity={0.72} emissive="#30266f" emissiveIntensity={0.25}/>
+    </mesh>
+
+    {/* Tapered cabin and roof, kept low to avoid a van-like silhouette. */}
+    <mesh position={[0,0.235,-0.015]} rotation={[0.055,0,0]}>
+      <boxGeometry args={[0.66,0.32,0.78]}/>
+      <meshPhysicalMaterial color="#b9dfff" metalness={0.35} roughness={0.18} transparent opacity={0.24} emissive="#527bca" emissiveIntensity={0.28}/>
+    </mesh>
+    <mesh position={[0,0.405,-0.045]}>
+      <boxGeometry args={[0.59,0.045,0.62]}/>
+      <meshBasicMaterial color="#b8eaff" transparent opacity={0.62}/>
+    </mesh>
+    {/* Windshield and rear glass are distinct sloped translucent planes. */}
+    <mesh position={[0,0.245,0.385]} rotation={[-0.42,0,0]}>
+      <planeGeometry args={[0.58,0.28]}/>
+      <meshBasicMaterial color="#b9f5ff" transparent opacity={0.42} side={THREE.DoubleSide}/>
+    </mesh>
+    <mesh position={[0,0.245,-0.405]} rotation={[0.42,Math.PI,0]}>
+      <planeGeometry args={[0.56,0.25]}/>
+      <meshBasicMaterial color="#a9c9ff" transparent opacity={0.36} side={THREE.DoubleSide}/>
+    </mesh>
+    {/* Side window highlights. */}
+    {[-1,1].map(side=><group key={`windows-${side}`}>
+      <mesh position={[side*0.337,0.245,-0.02]} rotation={[0,side*Math.PI/2,0]}>
+        <planeGeometry args={[0.62,0.22]}/>
+        <meshBasicMaterial color="#a9eaff" transparent opacity={0.32} side={THREE.DoubleSide}/>
+      </mesh>
+      <mesh position={[side*0.45,-0.015,0]}><boxGeometry args={[0.025,0.045,1.18]}/><meshBasicMaterial color="#d6d2ff" transparent opacity={0.75}/></mesh>
+    </group>)}
+
+    {/* Four rubber tyres with luminous alloy hubs. */}
+    {wheelPositions.map((pos,i)=><group key={i} position={pos}>
+      <mesh rotation={[0,0,Math.PI/2]}>
+        <cylinderGeometry args={[0.155,0.155,0.105,24]}/>
+        <meshStandardMaterial color="#101b2d" metalness={0.35} roughness={0.55}/>
+      </mesh>
+      <mesh position={[Math.sign(pos[0])*0.058,0,0]} rotation={[0,0,Math.PI/2]}>
+        <cylinderGeometry args={[0.085,0.085,0.012,20]}/>
+        <meshBasicMaterial color="#b8f7ff"/>
+      </mesh>
+      <mesh position={[Math.sign(pos[0])*0.067,0,0]} rotation={[0,0,Math.PI/2]}>
+        <torusGeometry args={[0.112,0.012,8,24]}/>
+        <meshBasicMaterial color="#9b8bff"/>
+      </mesh>
+    </group>)}
+
+    {/* Front fascia, headlights, rear light bar and subtle side trim. */}
+    <mesh position={[0,-0.055,0.835]}><boxGeometry args={[0.42,0.075,0.025]}/><meshBasicMaterial color="#172b4c"/></mesh>
+    {[-1,1].map(side=><mesh key={`head-${side}`} position={[side*0.29,0.045,0.824]}>
+      <boxGeometry args={[0.16,0.055,0.035]}/>
+      <meshBasicMaterial color="#9eeaff" transparent opacity={0.72}/>
+    </mesh>)}
+    <mesh position={[0,0.015,-0.825]}><boxGeometry args={[0.56,0.055,0.025]}/><meshBasicMaterial color="#ff789f"/></mesh>
+    {[-1,1].map(side=><mesh key={`side-light-${side}`} position={[side*0.446,0.08,0.35]}>
+      <boxGeometry args={[0.025,0.035,0.22]}/>
+      <meshBasicMaterial color="#8beeff"/>
+    </mesh>)}
+
+    {/* A restrained scan plane and two fine diagnostic arcs, behind the car. */}
+    <mesh ref={scan} position={[0,-0.18,0]} rotation={[0,0,0]}>
+      <boxGeometry args={[0.96,0.012,1.68]}/>
+      <meshBasicMaterial color="#c7aaff" transparent opacity={0.16}/>
+    </mesh>
+    <mesh position={[0,-0.29,0]} rotation={[Math.PI/2,0,0]}>
+      <torusGeometry args={[0.88,0.009,8,64]}/>
+      <meshBasicMaterial color="#a78bfa" transparent opacity={0.42}/>
+    </mesh>
+    <mesh position={[0,0.02,-0.04]} rotation={[Math.PI/2,0.42,0]}>
+      <torusGeometry args={[1.02,0.007,8,64]}/>
+      <meshBasicMaterial color="#6f8dff" transparent opacity={0.24}/>
+    </mesh>
+    <pointLight position={[0,0.32,0.62]} color="#a78bfa" intensity={0.65} distance={3.2}/>
+  </group>;
+}
+
 function Exhibit({ position, title, subtitle, color, onSelect, nearby }: {
   position:[number,number,number]; title:string; subtitle:string; color:string; onSelect:()=>void; nearby:boolean;
 }) {
-  const orb = useRef<THREE.Mesh>(null);
   const baseRing = useRef<THREE.Mesh>(null);
   const pulseRing = useRef<THREE.Mesh>(null);
   const [hovered, setHovered] = useState(false);
   useFrame(({clock}, delta) => {
     const t = clock.elapsedTime;
-    if (orb.current) {
-      orb.current.rotation.y = t * (nearby ? 1.15 : 0.45);
-      const target = nearby ? 1.13 + Math.sin(t * 3.2) * 0.055 : 1;
-      orb.current.scale.lerp(new THREE.Vector3(target,target,target), 1 - Math.exp(-7 * delta));
-    }
     if (baseRing.current) {
       const material = baseRing.current.material as THREE.MeshBasicMaterial;
       material.opacity = nearby ? 0.9 : 0.62 + Math.sin(t * 1.8) * 0.12;
@@ -169,14 +309,12 @@ function Exhibit({ position, title, subtitle, color, onSelect, nearby }: {
       <torusGeometry args={[1.13,0.018,8,64]}/>
       <meshBasicMaterial color={color} transparent opacity={0.12}/>
     </mesh>
-    <Float speed={1.1} floatIntensity={0.16}>
-      <mesh ref={orb} position={[0,1.45,0]}>
-        <icosahedronGeometry args={[0.72,2]}/>
-        <meshBasicMaterial color={color} wireframe/>
-      </mesh>
+    <Float speed={1.1} floatIntensity={0.12}>
+      {title === "CALTRACK" ? <CalTrackHologram/> : <MeccaFixHologram/>}
     </Float>
     <Text position={[0,2.55,0]} fontSize={0.28} color="#eafaff" anchorX="center">{title}</Text>
     <Text position={[0,2.18,0]} fontSize={0.12} color="#9cc9dc" anchorX="center">{subtitle}</Text>
+    <Text position={[0,0.78,0]} fontSize={0.09} color={color} anchorX="center">{title === "CALTRACK" ? "NUTRITION DATA CORE" : "VEHICLE SCAN SYSTEM"}</Text>
     <Text position={[0,0.52,0]} fontSize={0.105} color={hovered || nearby ? "#ffffff" : color} anchorX="center">{nearby ? "PRESS E / ENTER" : "CLICK TO EXPLORE"}</Text>
     <pointLight position={[0,1.2,0]} color={color} intensity={nearby ? 3.2 : hovered ? 1.8 : 1.1} distance={nearby ? 6 : 4}/>
   </group>;
@@ -224,10 +362,10 @@ function GalleryArchitecture({onSelect, nearby}: {onSelect:(id:ExhibitId)=>void;
     <fog attach="fog" args={["#061426",10,29]}/>
     <ambientLight intensity={0.48}/>
     <hemisphereLight args={["#8bdfff", "#07101f", 0.72]}/>
-    <directionalLight position={[2,9,5]} intensity={1.4} color="#d5efff"/>
+    <directionalLight position={[2,9,5]} intensity={1.15} color="#d5efff"/>
     <pointLight position={[0,5.5,-2]} color="#168dff" intensity={18} distance={18}/>
     <pointLight position={[-7,3.8,1]} color="#18cfff" intensity={8} distance={11}/>
-    <pointLight position={[7,3.8,1]} color="#9b6cff" intensity={8} distance={11}/>
+    <pointLight position={[7,3.8,1]} color="#9b6cff" intensity={4.8} distance={11}/>
     <pointLight position={[0,5.8,5]} color="#286bff" intensity={5} distance={12}/>
     <mesh position={[0,-0.18,0]} receiveShadow>
       <boxGeometry args={[19,0.35,15]}/>
@@ -266,7 +404,7 @@ function GalleryArchitecture({onSelect, nearby}: {onSelect:(id:ExhibitId)=>void;
     <Exhibit position={[5.4,0,-1]} title="MECCAFIX" subtitle="SMART VEHICLE DIAGNOSTICS" color="#a78bfa" nearby={nearby === "meccafix"} onSelect={()=>onSelect("meccafix")}/>
     <LoadingExhibit/>
     <Float speed={0.7} rotationIntensity={0.08} floatIntensity={0.12}>
-      <group position={[0,3.35,-2.5]}>
+      <group position={[0,3.78,-2.5]} scale={0.62}>
         <mesh><icosahedronGeometry args={[1.45,2]}/><meshBasicMaterial color="#39dfff" wireframe transparent opacity={0.85}/></mesh>
         <mesh><sphereGeometry args={[0.88,28,20]}/><meshPhysicalMaterial color="#167ca5" emissive="#087fae" emissiveIntensity={0.9} transparent opacity={0.3}/></mesh>
         <pointLight color="#27dfff" intensity={3.2} distance={8}/>
@@ -318,7 +456,7 @@ export default function InnovationGalleryScene({onExit}:{onExit:()=>void}) {
       style={{position:"absolute",inset:0,zIndex:150,display:"grid",placeItems:"center",padding:20,background:"rgba(0,5,14,.68)",backdropFilter:"blur(7px)"}}>
       <article onClick={event=>event.stopPropagation()} style={{position:"relative",width:"min(560px,100%)",maxHeight:"min(78vh,680px)",overflowY:"auto",padding:"28px",border:`1px solid ${info.color}88`,borderRadius:16,color:"#eafaff",background:"linear-gradient(145deg,rgba(8,27,47,.98),rgba(3,10,24,.98))",boxShadow:`0 0 45px ${info.color}25`,fontFamily:"system-ui,sans-serif"}}>
         <button type="button" onClick={()=>setSelected(null)} aria-label="Close project details" style={{position:"absolute",right:16,top:14,border:"1px solid #426078",borderRadius:8,padding:"6px 10px",color:"#dff7ff",background:"#0b2035",cursor:"pointer"}}>✕</button>
-        <div style={{fontFamily:"monospace",fontSize:11,letterSpacing:".16em",color:info.color,marginBottom:10}}>PROJECT EXHIBIT / 0{selected==="caltrack"?"1":"2"}</div>
+        <div style={{fontFamily:"monospace",fontSize:11,letterSpacing:".16em",color:info.color,marginBottom:10}}>HOLOGRAPHIC LAB / 0{selected==="caltrack"?"1":"2"}</div>
         <h2 style={{fontSize:"clamp(25px,4vw,36px)",letterSpacing:".04em",margin:"0 42px 5px 0"}}>{info.title}</h2>
         <div style={{fontFamily:"monospace",fontSize:11,color:"#9bb8cb",letterSpacing:".08em",marginBottom:18}}>{info.subtitle}</div>
         <p style={{fontSize:14,lineHeight:1.7,color:"#d2e4ef"}}>{info.description}</p>
