@@ -11,6 +11,7 @@ import { useState, type ReactNode } from "react";
 
 const WorldCanvas = dynamic(() => import("./WorldCanvas"), { ssr: false });
 const InnovationGalleryScene = dynamic(() => import("./InnovationGalleryScene"), { ssr: false });
+const EngineeringHQScene = dynamic(() => import("./EngineeringHQScene"), { ssr: false });
 
 type ZoneId = "projects" | "experience" | "education";
 
@@ -120,6 +121,7 @@ export default function UniverseExperience() {
   const [activeZone, setActiveZone] = useState<ZoneId | null>(null);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [interiorOpen, setInteriorOpen] = useState(false);
+  const [engineeringOpen, setEngineeringOpen] = useState(false);
   const closeZone = () => setActiveZone(null);
 
   return <main className="universe-shell">
@@ -137,11 +139,15 @@ export default function UniverseExperience() {
     </header>
 
     <section className="hero" id="home" style={{ position: "relative" }}>
-      {interiorOpen ? <InnovationGalleryScene onExit={() => setInteriorOpen(false)} /> : (
+      {interiorOpen ? <InnovationGalleryScene onExit={() => setInteriorOpen(false)} /> : engineeringOpen ? <EngineeringHQScene onExit={() => setEngineeringOpen(false)} /> : (
         <WorldCanvas
-          onSelect={(zone) => setActiveZone(zone as ZoneId)}
+          onSelect={(zone) => {
+            if (zone === "experience") { setActiveZone(null); setEngineeringOpen(true); }
+            else setActiveZone(zone as ZoneId);
+          }}
           onEnter={(zone) => {
             if (zone === "projects") { setActiveZone(null); setInteriorOpen(true); }
+            else if (zone === "experience") { setActiveZone(null); setEngineeringOpen(true); }
             else setActiveZone(zone as ZoneId);
           }}
         />
